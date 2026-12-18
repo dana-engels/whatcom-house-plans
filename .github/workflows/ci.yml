@@ -21,5 +21,15 @@ jobs:
           python-version: '3.14'
       - run: npm ci
       - run: npm run check
+      - name: Validate Cloudflare Pages output
+        run: |
+          sh scripts/build-pages.sh
+          python3 tests/validate_site.py --root dist
+          test -f dist/_headers
+          test ! -e dist/tests
+          test ! -e dist/.github
+          test ! -e dist/package.json
+          test ! -e dist/package-lock.json
+          test ! -e dist/eslint.config.mjs
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
