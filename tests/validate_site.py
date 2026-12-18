@@ -13,11 +13,17 @@ class Page(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.references = []
+        self.canonicals = []
+        self.in_head = False
         self.path = path
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == 'head':
+            self.in_head = True
+        if tag == 'link' and 'canonical' in (attrs.get('rel') or '').lower().split():
+            self.canonicals.append((self.in_head, attrs.get('href')))
         if 'id' in attrs:
             assert attrs['id'] not in self.ids, f'{self.path}: duplicate id'
             self.ids.add(attrs['id'])
@@ -27,10 +33,20 @@ class Page(HTMLParser):
         if tag == 'img':
             assert 'alt' in attrs, f'{self.path}: image missing alt'
 
+    def handle_endtag(self, tag):
+        if tag == 'head':
+            self.in_head = False
+
 
 def main():
-    paths = [ROOT / 'index.html', ROOT / 'stock-plans-1/index.html', ROOT / '404.html']
+    canonical_by_page = {
+        ROOT / 'index.html': 'https://www.whatcomhp.com/',
+        ROOT / 'stock-plans-1/index.html': 'https://www.whatcomhp.com/stock-plans-1',
+    }
+    paths = [*canonical_by_page, ROOT / '404.html']
     pages = {path: Page(path) for path in paths}
+    for path, expected in canonical_by_page.items():
+        assert pages[path].canonicals == [(True, expected)], f'{path}: expected one canonical link in the head to {expected}'
     count = 0
     for path, page in pages.items():
         for kind, raw in page.references:
@@ -55,7 +71,9 @@ def main():
         assert (ROOT / raw).is_file(), f'Missing CSS asset {raw}'
     sitemap = ET.parse(ROOT / 'sitemap.xml')
     locations = [element.text for element in sitemap.findall('.//{*}loc')]
-    assert locations == ['https://www.whatcomhp.com/', 'https://www.whatcomhp.com/stock-plans-1']
+    assert len(locations) == len(canonical_by_page) and set(locations) == set(canonical_by_page.values()), (
+        'Sitemap must list each expected canonical URL exactly once'
+    )
     assert 'https://www.whatcomhp.com/sitemap.xml' in (ROOT / 'robots.txt').read_text()
     for line in (ROOT / '_redirects').read_text().splitlines():
         if line.strip() and not line.startswith('#'):
@@ -63,7 +81,7 @@ def main():
             assert code == '301' and source.startswith('/')
             target = ROOT / destination.lstrip('/')
             assert target.is_dir() or target.is_file(), f'Missing redirect destination {destination}'
-    print(f'Validated {len(pages)} pages, {count} local references, CSS assets, sitemap and redirect targets.')
+    print(f'Validated {len(pages)} pages, {count} local references, CSS assets, canonical links, sitemap and redirect targets.')
 
 
 if __name__ == '__main__':

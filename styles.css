@@ -759,6 +759,12 @@ input {
   border-bottom: 1px solid var(--line);
 }
 
+.faq-question {
+  margin: 0;
+  padding: 9px 0;
+  font-size: 1.1rem;
+}
+
 .faq-item button {
   display: grid;
   width: 100%;
@@ -794,10 +800,6 @@ input {
 
 .faq-answer p {
   margin: 0;
-}
-
-.faq-item[data-enhanced] .faq-answer:not(.open) {
-  display: none;
 }
 
 .final-cta {

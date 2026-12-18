@@ -5,6 +5,7 @@ function initializeNavigation() {
 
   const mobile = window.matchMedia("(max-width: 980px)");
   let open = false;
+  let toggleHadFocus = false;
   const background = [...document.querySelectorAll("main, footer, .site-header .brand, .site-header .button")];
   const originalInert = new Map(background.map(element => [element, element.inert]));
   navigation.id ||= "primary-navigation";
@@ -32,6 +33,13 @@ function initializeNavigation() {
     }
   });
   toggle.addEventListener("click", () => setOpen(!open, open));
+  toggle.addEventListener("focus", () => {
+    toggleHadFocus = true;
+  });
+  toggle.addEventListener("blur", event => {
+    // Desktop CSS can hide the toggle before the media query callback runs.
+    if (event.relatedTarget || mobile.matches) toggleHadFocus = false;
+  });
   navigation.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link) return;
@@ -60,9 +68,15 @@ function initializeNavigation() {
     }
   });
   mobile.addEventListener("change", () => {
-    const focusWasInMenu = navigation.contains(document.activeElement);
+    const focused = document.activeElement;
+    const restoreDesktopFocus = focused === toggle || (toggleHadFocus && focused === document.body);
+    toggleHadFocus = false;
     setOpen(false);
-    if (mobile.matches && focusWasInMenu) toggle.focus({ preventScroll: true });
+    if (mobile.matches && navigation.contains(focused)) {
+      toggle.focus({ preventScroll: true });
+    } else if (!mobile.matches && restoreDesktopFocus) {
+      navigation.querySelector("a[href]")?.focus({ preventScroll: true });
+    }
   });
   setOpen(false);
   document.documentElement.classList.add("navigation-ready");
@@ -71,15 +85,27 @@ function initializeNavigation() {
 initializeNavigation();
 
 function initializeFAQs() {
-  document.querySelectorAll(".faq-item button").forEach(button => {
-    const answer = document.getElementById(button.getAttribute("aria-controls"));
-    if (!answer) return;
+  document.querySelectorAll(".faq-item").forEach(item => {
+    const question = item.querySelector(".faq-question");
+    const answer = item.querySelector(".faq-answer[id]");
+    if (!question || !answer?.id) return;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-controls", answer.id);
+    button.setAttribute("aria-expanded", "false");
+    const label = document.createElement("span");
+    label.textContent = question.textContent;
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "+";
+    button.append(label, icon);
     button.addEventListener("click", () => {
-      const open = button.getAttribute("aria-expanded") === "true";
-      button.setAttribute("aria-expanded", String(!open));
-      answer.classList.toggle("open", !open);
+      answer.hidden = !answer.hidden;
+      button.setAttribute("aria-expanded", String(!answer.hidden));
     });
-    button.closest(".faq-item").setAttribute("data-enhanced", "");
+    question.replaceWith(button);
+    answer.hidden = true;
   });
 }
 
@@ -97,6 +123,7 @@ function initializeCarousel(carousel) {
   const dots = carousel.querySelector("[data-carousel-dots]");
   const count = carousel.querySelector("[data-carousel-count]");
   if (!track || !slides.length || !previous || !next || !dots || !count) return;
+  if (slides.some(slide => slide.parentElement !== track)) return;
 
   let active = 0;
   carousel.setAttribute("role", "region");

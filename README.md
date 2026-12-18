@@ -78,8 +78,8 @@ On Linux CI, install browser system dependencies too with
 `npx playwright install --with-deps --only-shell chromium`.
 The check command runs focused ESLint, Stylelint and HTML Validate rules,
 then validates local references, IDs, image alternative-text attributes, CSS
-assets, sitemap entries and redirect destinations with Python. These checks
-do not emulate Cloudflare redirect/header handling or validate every rule.
+assets, canonical links, sitemap entries and redirect destinations with Python.
+These checks do not emulate Cloudflare redirect/header handling or validate every rule.
 Browser tests use a loopback-only fixture server and block third-party requests,
 including HoneyBook: no real inquiries are sent.
 
@@ -94,8 +94,8 @@ separately; a visible form alone does not establish delivery.
 
 - Navigation owns the mobile overlay state, keyboard focus, background
   interaction, and resetting state across the mobile breakpoint.
-- FAQ behavior enhances existing answers only when its controlled element
-  exists; otherwise the answer stays readable.
+- FAQs start as headings and visible answers. JavaScript adds a disclosure
+  button only when both the question and its answer are present.
 - Each carousel validates its markup before enhancement, owns its current
   slide, and announces user-triggered changes. Inactive slides remain in the
   visual track but are excluded from assistive-technology navigation. If
