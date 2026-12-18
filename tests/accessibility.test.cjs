@@ -9,6 +9,8 @@ test('mobile pages introduce no axe findings beyond the documented unchanged-des
   try {
     for(const route of Object.keys(allowed)) {
       await app.page.goto(app.site.url+route);
+      // Audit after the mobile navigation finishes transitioning out of its fallback state.
+      await app.page.getByRole('navigation', { name: 'Primary navigation' }).waitFor({ state: 'hidden' });
       const result=await new AxeBuilder({page:app.page}).analyze();
       const findings=result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}));
       assert.deepEqual(findings,allowed[route],`Accessibility findings changed for ${route}; inspect before updating the baseline.`);
