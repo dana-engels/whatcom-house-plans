@@ -42,10 +42,14 @@ The homepage estimate section contains the HoneyBook inquiry form. Verify a real
 3. Connect the GitHub repository.
 4. Set the production branch to `main`.
 5. Set the framework preset to `None`.
-6. Set the build command to `exit 0`.
-7. Set the output directory to `.`.
+6. Set the build command to `sh scripts/build-pages.sh`.
+7. Set the output directory to `dist`.
 8. Leave the root directory blank and do not add environment variables.
 9. Deploy and review the temporary `pages.dev` address.
+
+The build copies the public site and its Cloudflare routing files into a
+fresh `dist/` directory. To verify a local build, run
+`python3 tests/validate_site.py --root dist` after packaging.
 
 ## Move The Existing Domain
 
